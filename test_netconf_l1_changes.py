@@ -26,11 +26,12 @@ def data(*interfaces):
             f'<interfaces xmlns="{IF_NS}">{"".join(parts)}</interfaces></data>')
 
 
-BEFORE = data(("GigabitEthernet1", "MGMT", "", ""), ("GigabitEthernet2", "", "", ""))
+# Like Shane's CSR1000v VM, which only has GigabitEthernet1
+BEFORE = data(("GigabitEthernet1", "MGMT", "", ""))
 AFTER = data(
     ("GigabitEthernet1", "L1 Ticket - Customer Update", "", ""),
-    ("GigabitEthernet2", "L1 Ticket - Customer Uplink", "", ""),
     ("Loopback100", "L1 Test Loopback", "10.100.100.1", "255.255.255.255"),
+    ("Loopback101", "L1 Ticket - Customer Uplink", "", ""),
 )
 OK_REPLY = ('<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="1">'
             "<ok/></rpc-reply>")
@@ -90,21 +91,24 @@ class RunTests(unittest.TestCase):
         after = AFTER.replace("L1 Ticket - Customer Uplink", "old text")
         passed, out = quietly(script.run, FakeRouter(BEFORE, after))
         self.assertFalse(passed)
-        self.assertIn("[FAIL] GigabitEthernet2 description = 'old text'", out)
+        self.assertIn("[FAIL] Loopback101 description = 'old text'", out)
 
     def test_a_missing_interface_fails(self):
         after = data(("GigabitEthernet1", "L1 Ticket - Customer Update", "", ""),
-                     ("GigabitEthernet2", "L1 Ticket - Customer Uplink", "", ""))
+                     ("Loopback101", "L1 Ticket - Customer Uplink", "", ""))
         passed, out = quietly(script.run, FakeRouter(BEFORE, after))
         self.assertFalse(passed)
         self.assertIn("[FAIL] Loopback100 ip = (missing)", out)
 
-    def test_no_change_is_made_if_gigabitethernet2_is_missing(self):
-        router = FakeRouter(data(("GigabitEthernet1", "MGMT", "", "")))
+    def test_only_gigabitethernet1_has_to_exist(self):
+        self.assertEqual(script.MUST_EXIST, ("GigabitEthernet1",))
+
+    def test_no_change_is_made_if_gigabitethernet1_is_missing(self):
+        router = FakeRouter(data(("GigabitEthernet3", "", "", "")))
         passed, out = quietly(script.run, router)
         self.assertFalse(passed)
         self.assertEqual(router.edits, [])
-        self.assertIn("GigabitEthernet2 isn't on this router", out)
+        self.assertIn("GigabitEthernet1 isn't on this router", out)
 
 
 class WebexTests(unittest.TestCase):

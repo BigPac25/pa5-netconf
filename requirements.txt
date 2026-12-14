@@ -1,1 +1,3 @@
 ncclient
+# paramiko 5.x refused the CSR1000v's ssh-rsa host key (Shane's run, Dec 14); 3.x works
+paramiko<4

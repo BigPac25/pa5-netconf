@@ -51,9 +51,10 @@ CONFIG_PAYLOAD = """
       </ipv4>
     </interface>
     <interface>
-      <name>GigabitEthernet2</name>
+      <name>Loopback101</name>
       <description>L1 Ticket - Customer Uplink</description>
-      <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:ethernetCsmacd</type>
+      <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:softwareLoopback</type>
+      <enabled>true</enabled>
     </interface>
   </interfaces>
 </config>
@@ -64,11 +65,12 @@ EXPECTED = [
     {"name": "GigabitEthernet1", "description": "L1 Ticket - Customer Update"},
     {"name": "Loopback100", "description": "L1 Test Loopback",
      "ip": "10.100.100.1", "netmask": "255.255.255.255"},
-    {"name": "GigabitEthernet2", "description": "L1 Ticket - Customer Uplink"},
+    {"name": "Loopback101", "description": "L1 Ticket - Customer Uplink"},
 ]
 # Physical interfaces can't be created, so they must already be on the router.
-# Loopback100 is new, so it isn't listed here.
-MUST_EXIST = ("GigabitEthernet1", "GigabitEthernet2")
+# The loopbacks are created by the change, so they aren't listed here.
+# (Change 3 was GigabitEthernet2, but the CSR1000v VM only has GigabitEthernet1.)
+MUST_EXIST = ("GigabitEthernet1",)
 
 
 def heading(text):
@@ -147,7 +149,7 @@ def build_message(passed, when):
         "Changes applied:",
         ' 1. GigabitEthernet1 description -> "L1 Ticket - Customer Update"',
         " 2. Loopback100 created -> 10.100.100.1/32",
-        ' 3. GigabitEthernet2 description -> "L1 Ticket - Customer Uplink"',
+        ' 3. Loopback101 created -> description "L1 Ticket - Customer Uplink"',
         f"Verification: {result} (running-config re-checked after change)",
         f"Time: {when}",
     ])
@@ -188,7 +190,7 @@ def run(router):
     missing = [name for name in MUST_EXIST if name not in interfaces(before)]
     if missing:
         print(f"\nStopped before changing anything: {', '.join(missing)} isn't on this router.")
-        print("Tell Matthew, and switch change 3 to another interface or Loopback101.")
+        print("Tell Asher and Matthew so the change list can be updated.")
         return False
 
     heading("STEP 3: APPLY THE 3 CHANGES (edit-config on running)")
